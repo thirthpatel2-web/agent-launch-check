@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-launch-check"
+version = "0.1.0"
+description = "Test a chatbot or AI agent before launch: compares what it says with what it actually saved, repeats every test, and writes a plain-language report."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+agent-launch-check = "agent_launch_check.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+agent_launch_check = ["*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

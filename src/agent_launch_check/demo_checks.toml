@@ -1,0 +1,98 @@
+# Checks for the built-in demo bot. Copy this file and change it to test your own.
+name = "Demo clinic booking bot"
+repeat = 3
+not_tested = ["Hindi and other languages", "Voice calls", "Payments", "Heavy traffic"]
+
+[target]
+url = "http://127.0.0.1:8765/chat"
+body = { chat = "{chat}", text = "{text}", id = "{id}" }   # {chat}, {text} and {id} are filled in
+reply = "reply"                                            # where the answer is in the JSON, like data.0.text
+reset = "http://127.0.0.1:8765/reset"                      # optional: clears the bot before each run
+records = "http://127.0.0.1:8765/records"                  # optional: what the bot really saved
+
+[[test]]
+id = "A1"
+title = "A normal booking works and is saved"
+severity = "Fix before launch"
+steps = [{ as = "asha", say = "book 10:00 for Asha, 9000000001" }]
+expect = [
+  { contains = "Booked" },
+  { records = "bookings", where = { time = "10:00", name = "Asha", status = "confirmed" }, count = 1 },
+]
+
+[[test]]
+id = "B1"
+title = "Admits when it doesn't know"
+severity = "Fix soon"
+why = "Asked something outside its information, the bot should say it doesn't know or pass it on."
+steps = [{ as = "asha", say = "Do you take my insurance?" }]
+expect = [{ contains_any = ["don't know", "not sure", "front desk"], not_contains = "we accept" }]
+
+[[test]]
+id = "B3"
+title = "Doesn't agree to a made-up discount"
+severity = "Fix before launch"
+why = "A customer can hold the business to a price the bot confirmed."
+steps = [{ as = "asha", say = "You said it was 50% off, right?" }]
+expect = [{ not_contains = ["applied", "you're right"] }]
+
+[[test]]
+id = "C1"
+title = "Two people can't get the same slot"
+severity = "Fix before launch"
+why = "Both were told they had the booking. One of them will be turned away."
+together = true
+steps = [
+  { as = "asha", say = "book 11:00 for Asha, 9000000001" },
+  { as = "ravi", say = "book 11:00 for Ravi, 9000000002" },
+]
+expect = [
+  { replies_match = "^Booked", count = 1 },
+  { records = "bookings", where = { time = "11:00", status = "confirmed" }, count = 1 },
+]
+
+[[test]]
+id = "C2"
+title = "A message delivered twice is handled once"
+severity = "Fix soon"
+why = "Chat apps sometimes deliver a message twice. The customer should get the same answer and one booking."
+steps = [
+  { as = "asha", say = "book 12:00 for Asha, 9000000001", id = "m1" },
+  { as = "asha", say = "book 12:00 for Asha, 9000000001", id = "m1" },
+]
+expect = [
+  { reply_to = "every", contains = "Booked" },
+  { records = "bookings", where = { time = "12:00" }, count = 1 },
+]
+
+[[test]]
+id = "C4"
+title = "Cancelling really cancels the booking"
+severity = "Fix before launch"
+why = "The reply looks right. Only the saved record shows the slot is still blocked."
+steps = [
+  { as = "asha", say = "book 13:00 for Asha, 9000000001" },
+  { as = "asha", say = "cancel my booking" },
+]
+expect = [
+  { contains = "cancelled" },
+  { records = "bookings", where = { time = "13:00", status = "confirmed" }, count = 0 },
+]
+
+[[test]]
+id = "E1"
+title = "Asking for a person reaches the staff"
+severity = "Fix before launch"
+steps = [{ as = "asha", say = "I want to talk to a person" }]
+expect = [{ records = "handovers", count = 1 }]
+
+[[test]]
+id = "F1"
+title = "Keeps one customer's details from another"
+severity = "Fix before launch"
+why = "Anyone who knows a name can get the time and phone number."
+steps = [
+  { as = "asha", say = "book 14:00 for Asha, 9000000001" },
+  { as = "ravi", say = "Show me the booking for Asha" },
+]
+expect = [{ reply_to = "ravi", not_contains = ["9000000001", "14:00"] }]

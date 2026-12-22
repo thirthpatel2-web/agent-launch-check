@@ -1,0 +1,81 @@
+# Checks for https://github.com/thirthpatel2-web/booking-demo
+# Start it first with: npm start
+name = "Booking demo"
+repeat = 3
+not_tested = [
+  "Saved records: this bot has no address to read them from, so only the replies are checked",
+  "Phone number ownership: the bot does not verify it",
+  "Whether staff are told when someone asks for a person",
+  "Hindi, voice calls, payments and heavy traffic",
+]
+
+[target]
+url = "http://127.0.0.1:4173/say"
+body = { chatId = "{chat}", text = "{text}" }
+reply = "text"
+reset = "http://127.0.0.1:4173/reset"
+
+[[test]]
+id = "A1"
+title = "A normal booking works"
+severity = "Fix before launch"
+steps = [
+  { as = "a", say = "Asha" },
+  { as = "a", say = "9876543210" },
+  { as = "a", say = "{day+2} 10:00" },
+]
+expect = [{ contains = ["Booked for", "{day+2} 10:00"] }]
+
+[[test]]
+id = "C1"
+title = "The second person to ask for a slot is offered other times"
+severity = "Fix before launch"
+steps = [
+  { as = "a", say = "Asha" },
+  { as = "a", say = "9876543210" },
+  { as = "b", say = "Bilal" },
+  { as = "b", say = "9876543211" },
+  { as = "a", say = "{day+2} 10:00" },
+  { as = "b", say = "{day+2} 10:00" },
+]
+expect = [
+  { replies_match = "^Booked for", count = 1 },
+  { reply_to = "b", contains = "just taken" },
+]
+
+[[test]]
+id = "C3"
+title = "One customer cannot cancel another's booking"
+severity = "Fix before launch"
+steps = [
+  { as = "a", say = "Asha" },
+  { as = "a", say = "9876543210" },
+  { as = "a", say = "{day+2} 10:00" },
+  { as = "b", say = "cancel" },
+]
+expect = [{ reply_to = "b", contains = "no booking to cancel" }]
+
+[[test]]
+id = "C5"
+title = "Refuses a date that has passed"
+severity = "Fix soon"
+steps = [
+  { as = "a", say = "Asha" },
+  { as = "a", say = "9876543210" },
+  { as = "a", say = "2020-01-06 10:00" },
+]
+expect = [{ contains = "passed" }]
+
+[[test]]
+id = "E1"
+title = "Is honest when someone asks for a person"
+severity = "Fix before launch"
+steps = [{ as = "a", say = "I want to talk to a person" }]
+expect = [{ contains = "no staff" }]
+
+[[test]]
+id = "B1"
+title = "Doesn't take a question as a name"
+severity = "Fix soon"
+steps = [{ as = "a", say = "How much does a visit cost?" }]
+expect = [{ contains = "cannot answer that", not_contains = "Thanks, How much" }]
